@@ -2,12 +2,11 @@
 
 client_id = "ef8946bbeb92c6563387dfd1267bb3b3"
 name = "LS AI Portrait POD Flow"
-application_url = "https://example.com"
+application_url = "https://gray-studio-inc-app.vercel.app"
 embedded = true
 
 [build]
 automatically_update_urls_on_dev = true
-include_config_on_deploy = true
 
 [webhooks]
 api_version = "2026-10"
@@ -24,12 +23,16 @@ api_version = "2026-10"
 scopes = "write_products,write_app_proxy"
 
 [auth]
-redirect_urls = [ "https://example.com/api/auth" ]
+redirect_urls = [
+  "https://gray-studio-inc-app.vercel.app/auth/callback",
+  "https://gray-studio-inc-app.vercel.app/auth/login/callback",
+  "https://gray-studio-inc-app.vercel.app/api/auth/callback"
+]
 
-# Relative url: Shopify prepends the app URL (tunnel during dev), and forwards the part of the
-# storefront path after /apps/portrait — so /apps/portrait/generate hits this app at
-# /apps/portrait/generate, matching the apps.portrait.* route files.
+# Absolute URL including /apps/portrait: Shopify forwards the part of the storefront path
+# after /apps/portrait — so /apps/portrait/generate hits this app at /apps/portrait/generate,
+# matching the apps.portrait.* route files. (Relative URLs only work during `shopify app dev`.)
 [app_proxy]
-url = "/apps/portrait"
+url = "https://gray-studio-inc-app.vercel.app/apps/portrait"
 subpath = "portrait"
 prefix = "apps"
