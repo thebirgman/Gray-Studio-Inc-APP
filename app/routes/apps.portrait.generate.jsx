@@ -2,6 +2,8 @@ import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { getAiPortraitProvider } from "../lib/ai-portrait-provider.server";
 import { watermarkImage } from "../lib/watermark.server";
+import { storeImage } from "../lib/storage.server";
+import { runInBackground } from "../lib/background.server";
 
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
@@ -30,50 +32,64 @@ export async function action({ request }) {
   }
 
   const sourceBuffer = Buffer.from(await photo.arrayBuffer());
+  const sourceMime = photo.type || "image/jpeg";
 
   const job = await db.portraitJob.create({
     data: {
       shop: session.shop,
       scene,
       status: "pending",
-      sourceImage: sourceBuffer,
-      sourceMime: photo.type || "image/jpeg",
+      sourceMime,
     },
   });
 
+  // Respond immediately with the job id; the storefront polls /status/:jobId.
+  // Generation can take 20-60s with a real AI provider, which would exceed serverless
+  // request limits if awaited here.
+  runInBackground(() => runGeneration(job.id, sourceBuffer, sourceMime, scene));
+
+  return Response.json({ jobId: job.id });
+}
+
+async function runGeneration(jobId, sourceBuffer, sourceMime, scene) {
   try {
+    const sourceUrl = await storeImage(`portraits/${jobId}/source`, sourceBuffer, sourceMime);
+    await db.portraitJob.update({ where: { id: jobId }, data: { sourceUrl } });
+
     const provider = getAiPortraitProvider();
     const variants = await provider.generate({
       photo: sourceBuffer,
-      mime: photo.type || "image/jpeg",
+      mime: sourceMime,
       scene,
     });
 
     await Promise.all(
-      variants.map(async (variant) => {
+      variants.map(async (variant, index) => {
         const watermarked = await watermarkImage(variant.buffer);
+        const [cleanUrl, watermarkedUrl] = await Promise.all([
+          storeImage(`portraits/${jobId}/clean-${index}`, variant.buffer, variant.mime),
+          storeImage(`portraits/${jobId}/preview-${index}`, watermarked, variant.mime),
+        ]);
         return db.portraitPreview.create({
           data: {
-            jobId: job.id,
+            jobId,
             mime: variant.mime,
-            clean: variant.buffer,
-            watermarked,
+            cleanUrl,
+            watermarkedUrl,
           },
         });
       }),
     );
 
     await db.portraitJob.update({
-      where: { id: job.id },
+      where: { id: jobId },
       data: { status: "ready" },
     });
   } catch (error) {
     console.error("[portrait] generation failed", error);
     await db.portraitJob.update({
-      where: { id: job.id },
+      where: { id: jobId },
       data: { status: "error", errorMessage: String(error?.message ?? error) },
     });
   }
-
-  return Response.json({ jobId: job.id });
 }

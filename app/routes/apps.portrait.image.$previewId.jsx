@@ -18,9 +18,11 @@ export async function loader({ request, params }) {
     return new Response("Not found", { status: 404 });
   }
 
-  return new Response(preview.watermarked, {
+  // Images live in Vercel Blob; redirect to the watermarked file's unguessable URL.
+  return new Response(null, {
+    status: 302,
     headers: {
-      "Content-Type": preview.mime,
+      Location: preview.watermarkedUrl,
       "Cache-Control": "private, max-age=3600",
     },
   });

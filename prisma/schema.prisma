@@ -9,8 +9,8 @@ generator client {
 // enough when changing adapters.
 // See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
 datasource db {
-  provider = "sqlite"
-  url      = "file:dev.sqlite"
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model Session {
@@ -38,21 +38,24 @@ model PortraitJob {
   shop         String
   scene        String
   status       String            @default("pending") // pending | ready | error
-  sourceImage  Bytes
-  sourceMime   String
+  sourceUrl    String?
+  sourceMime   String?
   errorMessage String?
   createdAt    DateTime          @default(now())
   previews     PortraitPreview[]
 }
 
-// `clean` is the unwatermarked print file — only ever read server-side (orders/paid webhook -> POD handoff).
-// `watermarked` is the only version ever served to the storefront.
+// Images live in Vercel Blob; the DB stores their URLs.
+// `cleanUrl` is the unwatermarked print file — never sent to the storefront; only read
+// server-side (orders/paid webhook -> POD handoff). Blob paths get a random suffix so the
+// URL is unguessable.
+// `watermarkedUrl` is the only version ever served to the storefront.
 model PortraitPreview {
-  id          String      @id @default(cuid())
-  jobId       String
-  job         PortraitJob @relation(fields: [jobId], references: [id])
-  mime        String
-  clean       Bytes
-  watermarked Bytes
-  createdAt   DateTime    @default(now())
+  id             String      @id @default(cuid())
+  jobId          String
+  job            PortraitJob @relation(fields: [jobId], references: [id])
+  mime           String
+  cleanUrl       String
+  watermarkedUrl String
+  createdAt      DateTime    @default(now())
 }

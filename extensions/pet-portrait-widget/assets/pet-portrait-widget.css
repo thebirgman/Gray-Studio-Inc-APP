@@ -125,3 +125,10 @@
 .pp-empty {
   color: #777;
 }
+
+.pp-error-detail {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  opacity: 0.8;
+  word-break: break-word;
+}

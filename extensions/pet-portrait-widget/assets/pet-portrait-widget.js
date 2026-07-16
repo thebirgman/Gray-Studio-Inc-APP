@@ -39,8 +39,14 @@
       });
     }
 
-    function showError(message) {
+    function showError(message, detail) {
       errorEl.textContent = message;
+      if (detail) {
+        const detailEl = document.createElement("div");
+        detailEl.className = "pp-error-detail";
+        detailEl.textContent = detail;
+        errorEl.appendChild(detailEl);
+      }
       errorEl.hidden = false;
     }
 
@@ -153,7 +159,7 @@
         await pollStatus(data.jobId);
       } catch (err) {
         showStep("upload");
-        showError("Something went wrong generating your preview. Please try again.");
+        showError("Something went wrong generating your preview. Please try again.", err && err.message);
         console.error("[pet-portrait-widget]", err);
       }
     });
@@ -210,7 +216,7 @@
       } catch (err) {
         addToCartBtn.disabled = false;
         addToCartBtn.textContent = "Add to cart";
-        showError("Couldn't add that to your cart. Please try again.");
+        showError("Couldn't add that to your cart. Please try again.", err && err.message);
         console.error("[pet-portrait-widget]", err);
       }
     });

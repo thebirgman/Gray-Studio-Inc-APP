@@ -30,7 +30,7 @@ export async function action({ request }) {
       const result = await podProvider.createOrder({
         orderId: String(order.id ?? order.name),
         shop,
-        printFile: preview.clean,
+        printFileUrl: preview.cleanUrl,
         printFileMime: preview.mime,
         variantId: String(lineItem.variant_id),
         quantity: lineItem.quantity ?? 1,

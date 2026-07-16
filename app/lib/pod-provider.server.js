@@ -2,7 +2,7 @@
  * @typedef {Object} PodOrderInput
  * @property {string} orderId - Shopify order ID (or name) that triggered the fulfillment.
  * @property {string} shop
- * @property {Buffer} printFile - the clean, unwatermarked image.
+ * @property {string} printFileUrl - URL of the clean, unwatermarked image (Vercel Blob). POD APIs take URLs directly.
  * @property {string} printFileMime
  * @property {string} variantId - Shopify variant ID of the frame/size the customer bought.
  * @property {number} quantity
@@ -30,7 +30,7 @@ export const mockPodProvider = {
     const podOrderId = `mock_${input.orderId}_${Date.now()}`;
     console.log(
       `[mock-pod] would submit order ${input.orderId} (shop ${input.shop}) ` +
-        `variant ${input.variantId} x${input.quantity}, print file ${input.printFile.length} bytes (${input.printFileMime}) ` +
+        `variant ${input.variantId} x${input.quantity}, print file ${input.printFileUrl} (${input.printFileMime}) ` +
         `-> pod order ${podOrderId}`,
     );
     return { podOrderId, status: "submitted" };
